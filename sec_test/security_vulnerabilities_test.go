@@ -278,6 +278,7 @@ func (s *SecurityTestSuite) Test_BadCurve(c *C) {
 	c.Assert(err, NotNil)
 
 }
+
 func (s *SecurityTestSuite) Test_UnsupportedCurve(c *C) {
 	// given
 	token := "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTEyOENCQy1IUzI1NiIsImVwayI6eyJjcnYiOiJzZWNwMjU2azEiLCJrdHkiOiJFQyIsIngiOiI0bDU0aWhZV29zMGs2RUN5VkIyS3JwaG5MUzdjSnFjLVl1YkxxYzk2aFQwIiwieSI6ImpKUjBrdFFrdkd2OVBPaFh3bHBfNkNjVklUODE3LWNRSjhVQVhZVVVUNmMifX0..WfXiE1UZArqMzCdnXpvNig.B2tYTfyoLkA674HlSDnE4h4Kw26pTc-tkmxjBJvBDj0.bZuRmTapmqcU3It-Frtu1w"
@@ -291,6 +292,51 @@ func (s *SecurityTestSuite) Test_UnsupportedCurve(c *C) {
 	c.Assert(out, Equals, "")
 	c.Assert(hdr, IsNil)
 	c.Assert(err, NotNil)
+}
+
+func (s *SecurityTestSuite) Test_PanicECDHZeroPaddedEphemeralX(c *C) {
+	// valid P-256 point, x left-padded with zero bytes to P-384 (48) / P-521 (66) coordinate size,
+	// so ecc.NewPublic() picks a different curve than epk.crv / recipient key
+	pub := Ecc256Public()
+	c.Assert(elliptic.P256().IsOnCurve(pub.X, pub.Y), Equals, true)
+
+	for _, padTo := range []int{48, 66} {
+		x := append(make([]byte, padTo-32), pub.X.FillBytes(make([]byte, 32))...)
+		y := pub.Y.FillBytes(make([]byte, 32))
+
+		// forge token
+		header := map[string]interface{}{
+			"alg": jose.ECDH_ES,
+			"enc": jose.A128GCM,
+			"epk": map[string]string{
+				"kty": "EC",
+				"crv": "P-256",
+				"x":   base64url.Encode(x),
+				"y":   base64url.Encode(y),
+			},
+		}
+
+		headerBytes, err := json.Marshal(header)
+		c.Assert(err, IsNil)
+
+		token := compact.Serialize(
+			headerBytes,
+			[]byte{},
+			make([]byte, 12),
+			[]byte("x"),
+			make([]byte, 16),
+		)
+
+		// when
+		out, hdr, err := jose.Decode(token, Ecc256())
+
+		// then
+		fmt.Printf("\nTest_PanicECDHZeroPaddedEphemeralX(len(x)=%v): err= %v\n", padTo, err)
+
+		c.Assert(out, Equals, "")
+		c.Assert(hdr, IsNil)
+		c.Assert(err, NotNil)
+	}
 }
 
 func Ecc256Public() *ecdsa.PublicKey {

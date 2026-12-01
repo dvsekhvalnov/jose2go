@@ -105,11 +105,15 @@ func (alg *Ecdh) Unwrap(encryptedCek []byte, key interface{}, cekSizeBits int, h
 			return nil, err
 		}
 
-		pubKey := ecc.NewPublic(xBytes, yBytes)
+		pubKey := ecc.NewPublicOnCurve(xBytes, yBytes, ephemeralCurve)
 
 		if pubKey.Curve==nil {
 			return nil, errors.New("Ecdh.Unwrap(): Ephemeral public key received in header is not matching any known curve.")
 		} 
+
+		if pubKey.Curve != ephemeralCurve || ephemeralCurve != privKey.Curve {
+			return nil, errors.New("Ecdh.Unwrap(): Ephemeral public key curve does not match 'crv' or reciever's private key curve.")
+		}
 
 		if !ephemeralCurve.IsOnCurve(pubKey.X, pubKey.Y) {
 			return nil, errors.New(fmt.Sprintf("Ecdh.Unwrap(): Ephemeral public key received in header is not matching its curve."))
