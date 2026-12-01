@@ -26,6 +26,20 @@ func (s *TestSuite) TestNewPublic(c *C) {
 	c.Assert(test.Curve, Equals, elliptic.P256())
 }
 
+func (s *TestSuite) TestNewPublicOnCurve(c *C) {
+	//given
+	x:=[]byte {4, 114, 29, 223, 58, 3, 191, 170, 67, 128, 229, 33, 242, 178, 157, 150, 133, 25, 209, 139, 166, 69, 55, 26, 84, 48, 169, 165, 67, 232, 98, 9}
+	y:=[]byte {131, 116, 8, 14, 22, 150, 18, 75, 24, 181, 159, 78, 90, 51, 71, 159, 214, 186, 250, 47, 207, 246, 142, 127, 54, 183, 72, 72, 253, 21, 88, 53}
+	
+	//when	
+	test:=NewPublicOnCurve(x, y, elliptic.P256())
+	
+	//then
+	c.Assert(test.X, DeepEquals, bigInt("2010878128539620107131539503221291822343443356718189500659356750794038206985"))
+	c.Assert(test.Y, DeepEquals, bigInt("59457993017710823357637488495120101390437944162821778556218889662829000218677"))
+	c.Assert(test.Curve, Equals, elliptic.P256())
+}
+
 func (s *TestSuite) TestNewPrivate(c *C) {
 	//given
 	x:=[]byte {4, 114, 29, 223, 58, 3, 191, 170, 67, 128, 229, 33, 242, 178, 157, 150, 133, 25, 209, 139, 166, 69, 55, 26, 84, 48, 169, 165, 67, 232, 98, 9}

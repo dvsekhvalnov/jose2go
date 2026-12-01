@@ -64,6 +64,13 @@ func ReadPrivate(raw []byte) (key *ecdsa.PrivateKey, err error) {
 	return key, nil
 }
 
+// NewPublicOnCurve constructs ecdsa.PublicKey from given (X,Y) and curve
+func NewPublicOnCurve(x, y []byte, curve elliptic.Curve) *ecdsa.PublicKey {
+	return &ecdsa.PublicKey{Curve: curve,
+			X: new(big.Int).SetBytes(x),
+			Y: new(big.Int).SetBytes(y)}
+}
+
 // NewPublic constructs ecdsa.PublicKey from given (X,Y)
 func NewPublic(x, y []byte) *ecdsa.PublicKey {
 	return &ecdsa.PublicKey{Curve: curve(len(x)),
