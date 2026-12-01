@@ -12,9 +12,11 @@ Extensively unit tested and cross tested (100+ tests) for compatibility with [jo
 
 
 ## Status
-Used in production. GA ready. Current version is 1.9.
+Used in production. GA ready. Current version is 1.12.
 
 ## Important
+v1.12 [Zero-padded ECDH-ES epk.x selects a wrong curve and crashes Decode](https://github.com/dvsekhvalnov/jose2go/security/advisories/GHSA-43qx-4w4f-26x2)
+
 v1.11 more security hardening, [ECDH-ES malformed ephemeral public key (`epk.x`) causes nil-curve dereference panic (remote DoS)](https://github.com/dvsekhvalnov/jose2go/security/advisories/GHSA-f24c-mccr-j77x)
 
 v1.10 more security hardening, [#42](https://github.com/dvsekhvalnov/jose2go/issues/42)
