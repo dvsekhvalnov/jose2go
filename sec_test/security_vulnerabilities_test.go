@@ -27,6 +27,7 @@ type SecurityTestSuite struct{}
 
 var _ = Suite(&SecurityTestSuite{})
 
+var shaKey = []byte{97, 48, 97, 50, 97, 98, 100, 56, 45, 54, 49, 54, 50, 45, 52, 49, 99, 51, 45, 56, 51, 100, 54, 45, 49, 99, 102, 53, 53, 57, 98, 52, 54, 97, 102, 99}
 var aes128Key = []byte{194, 164, 235, 6, 138, 248, 171, 239, 24, 216, 11, 22, 137, 199, 215, 133}
 
 func (s *SecurityTestSuite) Test_InvalidCurve(c *C) {
@@ -338,6 +339,20 @@ func (s *SecurityTestSuite) Test_PanicECDHZeroPaddedEphemeralX(c *C) {
 		c.Assert(err, NotNil)
 	}
 }
+
+func (s *SecurityTestSuite) Test_PanicOnEncHelper_NoEncHeader(c *C) {
+	// given
+	token := "eyJhbGciOiJIUzI1NiIsImN0eSI6InRleHRcL3BsYWluIn0.eyJoZWxsbyI6ICJ3b3JsZCJ9.chIoYWrQMA8XL5nFz6oLDJyvgHk2KA4BrFGrKymjC8E"
+
+	// when
+	out, hdr, err := jose.Decode(token, jose.Enc(shaKey, jose.DIR, jose.A128GCM));
+
+	// then
+	c.Assert(out, Equals, "")
+	c.Assert(hdr, IsNil)
+	c.Assert(err, NotNil)
+}
+
 
 func Ecc256Public() *ecdsa.PublicKey {
 	return ecc.NewPublic([]byte{4, 114, 29, 223, 58, 3, 191, 170, 67, 128, 229, 33, 242, 178, 157, 150, 133, 25, 209, 139, 166, 69, 55, 26, 84, 48, 169, 165, 67, 232, 98, 9},
