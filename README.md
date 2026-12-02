@@ -12,7 +12,7 @@ Extensively unit tested and cross tested (100+ tests) for compatibility with [jo
 
 
 ## Status
-Used in production. GA ready. Current version is 1.12.
+Used in production. GA ready. Current version is 1.13.
 
 ## Important
 v1.13 [jose.Enc() key-callback helper panics on a 3-part JWS token](https://github.com/dvsekhvalnov/jose2go/security/advisories/GHSA-84m4-fx54-2xwf)
