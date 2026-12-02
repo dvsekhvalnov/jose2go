@@ -465,7 +465,11 @@ func retrieveActualKey(headers map[string]interface{}, payload string, key inter
 
 func Alg(key interface{}, jws string) func(headers map[string]interface{}, payload string) interface{} {
 	return func(headers map[string]interface{}, payload string) interface{} {
-		alg := headers["alg"].(string)
+		alg, ok := headers["alg"].(string)
+
+		if !ok {
+			return errors.New("jose.Alg(): No 'alg' header was found.")
+		}
 
 		if jws == alg {
 			return key
@@ -477,8 +481,17 @@ func Alg(key interface{}, jws string) func(headers map[string]interface{}, paylo
 
 func Enc(key interface{}, jwa string, jwe string) func(headers map[string]interface{}, payload string) interface{} {
 	return func(headers map[string]interface{}, payload string) interface{} {
-		alg := headers["alg"].(string)
-		enc := headers["enc"].(string)
+		alg, ok  := headers["alg"].(string)
+		
+		if !ok {
+			return errors.New("jose.Enc(): No 'alg' header was found.")
+		}
+
+		enc, ok := headers["enc"].(string)
+
+		if !ok {
+			return errors.New("jose.Enc(): No 'enc' header was found.")
+		}
 
 		if jwa == alg && jwe == enc {
 			return key
