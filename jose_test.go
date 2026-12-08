@@ -15,6 +15,11 @@ import (
 	. "gopkg.in/check.v1"
 )
 
+func init() {
+	// opt-in to plaintext as well for sake of unit tests
+	RegisterJws(new(Plaintext))
+}
+
 func Test(t *testing.T) { TestingT(t) }
 
 type TestSuite struct{}
