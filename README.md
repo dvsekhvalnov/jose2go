@@ -15,7 +15,7 @@ Extensively unit tested and cross tested (100+ tests) for compatibility with [jo
 Used in production. GA ready. Current version is 1.13.
 
 ## Important
-v1.14 `Plaintext` signing algorithm made opt-in and no longer register by default. If you need one by some reason, must explicitly allow it:
+v1.14 `Plaintext` signing algorithm made opt-in and no longer registered by default. If you need one by some reason, must explicitly allow it:
 ```go
 	jose.RegisterJws(new(jose.Plaintext))
 
