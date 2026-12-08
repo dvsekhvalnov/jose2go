@@ -129,14 +129,14 @@ func main() {
     // starting v1.14 must be enabled explicitly before usage
     jose.RegisterJws(new(jose.Plaintext))
 
-	payload :=  `{"hello": "world"}`
+    payload :=  `{"hello": "world"}`
 
-	token,err := jose.Sign(payload,jose.NONE, nil)
+    token,err := jose.Sign(payload,jose.NONE, nil)
 
-	if(err==nil) {
-		//go use token
-		fmt.Printf("\nPlaintext = %v\n",token)
-	}
+    if(err==nil) {
+        //go use token
+        fmt.Printf("\nPlaintext = %v\n",token)
+    }
 }
 ```
 
