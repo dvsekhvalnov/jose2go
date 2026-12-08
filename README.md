@@ -15,6 +15,11 @@ Extensively unit tested and cross tested (100+ tests) for compatibility with [jo
 Used in production. GA ready. Current version is 1.13.
 
 ## Important
+v1.14 `Plaintext` signing algorithm made opt-in and no longer register by default. If you need one by some reason, must explicitly allow it:
+```go
+	jose.RegisterJws(new(jose.Plaintext))
+
+```
 v1.13 [jose.Enc() key-callback helper panics on a 3-part JWS token](https://github.com/dvsekhvalnov/jose2go/security/advisories/GHSA-84m4-fx54-2xwf)
 
 v1.12 [Zero-padded ECDH-ES epk.x selects a wrong curve and crashes Decode](https://github.com/dvsekhvalnov/jose2go/security/advisories/GHSA-43qx-4w4f-26x2)
@@ -112,7 +117,6 @@ import (
 
 ## Usage
 #### Creating Plaintext (unprotected) Tokens
-
 ```Go
 package main
 
@@ -122,6 +126,8 @@ import (
 )
 
 func main() {
+    // starting v1.14 must be enabled explicitly before usage
+    jose.RegisterJws(new(jose.Plaintext))
 
 	payload :=  `{"hello": "world"}`
 
