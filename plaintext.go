@@ -7,10 +7,6 @@ import (
 // Plaintext (no signing) signing algorithm implementation
 type Plaintext struct{}
 
-func init() {
-	RegisterJws(new(Plaintext))
-}
-
 func (alg *Plaintext) Name() string {
 	return NONE
 }
