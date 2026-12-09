@@ -360,21 +360,10 @@ func (s *SecurityTestSuite) Test_PanicOnEncHelper_NoEncHeader(c *C) {
 // failure the recipient substitutes a random CEK of the expected length and
 // continues, so that the two cases are indistinguishable.
 func (s *SecurityTestSuite) Test_Rsa15DecryptionOracle(c *C) {
-	priv, err := rsa.GenerateKey(rand.Reader, 2048)
-	// if err != nil {
-	// 	t.Fatal(err)
-	// }
-
-	token, err := jose.Encrypt(`{"sub":"alice"}`, jose.RSA1_5, jose.A128CBC_HS256, &priv.PublicKey)
-	// if err != nil {
-	// 	t.Fatal(err)
-	// }
+	priv, _ := rsa.GenerateKey(rand.Reader, 2048)
+	token, _ := jose.Encrypt(`{"sub":"alice"}`, jose.RSA1_5, jose.A128CBC_HS256, &priv.PublicKey)
 
 	parts := strings.Split(token, ".")
-	// if len(parts) != 5 {
-	// 	t.Fatalf("expected 5 JWE segments, got %d", len(parts))
-	// }
-
 	b64 := base64.RawURLEncoding
 
 	nonConforming := make([]byte, 256)
@@ -383,43 +372,35 @@ func (s *SecurityTestSuite) Test_Rsa15DecryptionOracle(c *C) {
 
 	short := make([]byte, 10)
 	rand.Read(short)
-	// conformingShortCek, err := rsa.EncryptPKCS1v15(rand.Reader, &priv.PublicKey, short)
+	conformingShortCek, _ := rsa.EncryptPKCS1v15(rand.Reader, &priv.PublicKey, short)
 
 	right := make([]byte, 32) // A128CBC-HS256 expects a 256-bit CEK
 	rand.Read(right)
-	// conformingRightCek, err := rsa.EncryptPKCS1v15(rand.Reader, &priv.PublicKey, right)
+	conformingRightCek, _ := rsa.EncryptPKCS1v15(rand.Reader, &priv.PublicKey, right)
 
-	// cases := []struct {
-	// 	name         string
-	// 	encryptedCek []byte
-	// }{
-	// 	{"PKCS#1 v1.5 padding non-conforming", nonConforming},
-	// 	{"conforming, CEK 10 bytes          ", conformingShortCek},
-	// 	{"conforming, CEK 32 bytes          ", conformingRightCek},
-	// }
+	forged_1 := strings.Join([]string{parts[0], b64.EncodeToString(nonConforming), parts[2], parts[3], parts[4]}, ".")
+	forged_2 := strings.Join([]string{parts[0], b64.EncodeToString(conformingShortCek), parts[2], parts[3], parts[4]}, ".")
+	forged_3 := strings.Join([]string{parts[0], b64.EncodeToString(conformingRightCek), parts[2], parts[3], parts[4]}, ".")
 
-	forged := strings.Join([]string{parts[0], b64.EncodeToString(nonConforming), parts[2], parts[3], parts[4]}, ".")
-	// forged := strings.Join([]string{parts[0], b64.EncodeToString(conformingShortCek), parts[2], parts[3], parts[4]}, ".")
-	// forged := strings.Join([]string{parts[0], b64.EncodeToString(conformingRightCek), parts[2], parts[3], parts[4]}, ".")
-	out, hdr, err := jose.Decode(forged, priv)
+	out_1, hdr_1, err_1 := jose.Decode(forged_1, priv)
+	out_2, hdr_2, err_2 := jose.Decode(forged_2, priv)
+	out_3, hdr_3, err_3 := jose.Decode(forged_3, priv)
 
-	fmt.Printf("\nTest_Rsa15DecryptionOracle(): err= %v\n", err)
-	fmt.Printf("\nTest_Rsa15DecryptionOracle(): out= %v\n", out)
-	fmt.Printf("\nTest_Rsa15DecryptionOracle(): hdr= %v\n", hdr)
+	c.Assert(out_1, Equals, "")
+	c.Assert(hdr_1, IsNil)
+	c.Assert(err_1, NotNil)
 
-	c.Assert(out, Equals, "")
-	c.Assert(hdr, IsNil)
-	c.Assert(err, NotNil)
+	c.Assert(out_2, Equals, "")
+	c.Assert(hdr_2, IsNil)
+	c.Assert(err_2, NotNil)
 
-	// for _, c := range cases {
-	// 	forged := strings.Join([]string{parts[0], b64.EncodeToString(c.encryptedCek), parts[2], parts[3], parts[4]}, ".")
-	// 	_, _, err := jose.Decode(forged, priv)
-	// 	msg := "nil (accepted)"
-	// 	if err != nil {
-	// 		msg = err.Error()
-	// 	}
-	// 	t.Logf("%s  ->  %s", c.name, msg)
-	// }
+	c.Assert(out_3, Equals, "")
+	c.Assert(hdr_3, IsNil)
+	c.Assert(err_3, NotNil)
+
+	// ensure we got same errors for all 3 cases
+	c.Assert(err_1.Error(), Equals, err_2.Error())
+	c.Assert(err_2.Error(), Equals, err_3.Error())
 }
 
 func Ecc256Public() *ecdsa.PublicKey {
