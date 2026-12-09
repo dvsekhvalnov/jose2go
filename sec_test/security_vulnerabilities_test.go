@@ -5,6 +5,7 @@ import (
 	"crypto/rsa"
 	"crypto/rand"
 	"encoding/json"
+	"encoding/base64"
 	"crypto/elliptic"
 	"fmt"
 	"strings"
@@ -353,6 +354,54 @@ func (s *SecurityTestSuite) Test_PanicOnEncHelper_NoEncHeader(c *C) {
 	c.Assert(err, NotNil)
 }
 
+// RSA1_5 key management in jose2go returns rsa.DecryptPKCS1v15's error straight
+// to the caller, so Decode distinguishes a PKCS#1 v1.5 conforming encrypted CEK
+// from a non-conforming one. RFC 7516 section 11.5 requires the opposite: on
+// failure the recipient substitutes a random CEK of the expected length and
+// continues, so that the two cases are indistinguishable.
+func (s *SecurityTestSuite) Test_Rsa15DecryptionOracle(c *C) {
+	priv, _ := rsa.GenerateKey(rand.Reader, 2048)
+	token, _ := jose.Encrypt(`{"sub":"alice"}`, jose.RSA1_5, jose.A128CBC_HS256, &priv.PublicKey)
+
+	parts := strings.Split(token, ".")
+	b64 := base64.RawURLEncoding
+
+	nonConforming := make([]byte, 256)
+	rand.Read(nonConforming)
+	nonConforming[0] = 0xff // guarantee the integer exceeds the modulus-conforming form
+
+	short := make([]byte, 10)
+	rand.Read(short)
+	conformingShortCek, _ := rsa.EncryptPKCS1v15(rand.Reader, &priv.PublicKey, short)
+
+	right := make([]byte, 32) // A128CBC-HS256 expects a 256-bit CEK
+	rand.Read(right)
+	conformingRightCek, _ := rsa.EncryptPKCS1v15(rand.Reader, &priv.PublicKey, right)
+
+	forged_1 := strings.Join([]string{parts[0], b64.EncodeToString(nonConforming), parts[2], parts[3], parts[4]}, ".")
+	forged_2 := strings.Join([]string{parts[0], b64.EncodeToString(conformingShortCek), parts[2], parts[3], parts[4]}, ".")
+	forged_3 := strings.Join([]string{parts[0], b64.EncodeToString(conformingRightCek), parts[2], parts[3], parts[4]}, ".")
+
+	out_1, hdr_1, err_1 := jose.Decode(forged_1, priv)
+	out_2, hdr_2, err_2 := jose.Decode(forged_2, priv)
+	out_3, hdr_3, err_3 := jose.Decode(forged_3, priv)
+
+	c.Assert(out_1, Equals, "")
+	c.Assert(hdr_1, IsNil)
+	c.Assert(err_1, NotNil)
+
+	c.Assert(out_2, Equals, "")
+	c.Assert(hdr_2, IsNil)
+	c.Assert(err_2, NotNil)
+
+	c.Assert(out_3, Equals, "")
+	c.Assert(hdr_3, IsNil)
+	c.Assert(err_3, NotNil)
+
+	// ensure we got same errors for all 3 cases
+	c.Assert(err_1.Error(), Equals, err_2.Error())
+	c.Assert(err_2.Error(), Equals, err_3.Error())
+}
 
 func Ecc256Public() *ecdsa.PublicKey {
 	return ecc.NewPublic([]byte{4, 114, 29, 223, 58, 3, 191, 170, 67, 128, 229, 33, 242, 178, 157, 150, 133, 25, 209, 139, 166, 69, 55, 26, 84, 48, 169, 165, 67, 232, 98, 9},

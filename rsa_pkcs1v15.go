@@ -1,10 +1,12 @@
 package jose
 
 import (
+	"math/big"
 	"errors"
 	"crypto/rsa"
 	"crypto/rand"
 	"github.com/dvsekhvalnov/jose2go/arrays"
+
 )
 
 func init() {
@@ -33,9 +35,21 @@ func (alg *RsaPkcs1v15) WrapNewKey(cekSizeBits int, key interface{}, header map[
 }
 
 func (alg *RsaPkcs1v15) Unwrap(encryptedCek []byte, key interface{}, cekSizeBits int, header map[string]interface{}) (cek []byte, err error) {
-	if privKey,ok:=key.(*rsa.PrivateKey);ok {
-		return rsa.DecryptPKCS1v15(rand.Reader,privKey,encryptedCek)
+	if privKey, ok := key.(*rsa.PrivateKey); ok {
+		cek, ok := arrays.Random(cekSizeBits >> 3)
+
+		if ok != nil {
+			return nil, errors.New("RsaPkcs1v15.Unwrap(): Unable to unwrap key")
+		}
+
+		// replacs wrong-length or out-of-range encrypted keys with dummy value
+		if len(encryptedCek) != privKey.Size() || new(big.Int).SetBytes(encryptedCek).Cmp(privKey.N) >= 0 {
+			encryptedCek = make([]byte, privKey.Size())
+		}
+
+		err = rsa.DecryptPKCS1v15SessionKey(rand.Reader, privKey, encryptedCek, cek)
+		return cek, err
 	}
-	
-	return nil,errors.New("RsaPkcs1v15.Unwrap(): expected key to be '*rsa.PrivateKey'")		
+
+	return nil, errors.New("RsaPkcs1v15.Unwrap(): expected key to be '*rsa.PrivateKey'")
 }
