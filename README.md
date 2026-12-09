@@ -15,6 +15,7 @@ Extensively unit tested and cross tested (100+ tests) for compatibility with [jo
 Used in production. GA ready. Current version is 1.13.
 
 ## Important
+v1.15 [RSA1_5 key unwrap distinguishes padding failures from later decrypt errors (Bleichenbacher oracle)](https://github.com/dvsekhvalnov/jose2go/security/advisories/GHSA-mr3c-4mxx-v4c8)
 v1.14 `Plaintext` signing algorithm made opt-in and no longer registered by default. If you need one by some reason, must explicitly allow it:
 ```go
 	jose.RegisterJws(new(jose.Plaintext))
