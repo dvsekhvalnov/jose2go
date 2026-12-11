@@ -2,16 +2,20 @@ package sec_test
 
 import (
 	"crypto/ecdsa"
-	"crypto/rsa"
-	"crypto/rand"
-	"encoding/json"
-	"encoding/base64"
 	"crypto/elliptic"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha1"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
+	"math/big"
 	"strings"
 	"testing"
 	"time"
-	"math/big"
+
 	"github.com/dvsekhvalnov/jose2go/base64url"
 	"github.com/dvsekhvalnov/jose2go/compact"
 
@@ -144,7 +148,7 @@ func (s *SecurityTestSuite) Test_TruncatedAesGcmAuthTag(c *C) {
 func (s *SecurityTestSuite) Test_HmacUsingShaWrongKeyTypeBypass(c *C) {
 	header := []byte(`{"alg":"HS256"}`)
 	payload := []byte(`{"sub":"attacker","admin":true,"iss":"forged"}`)
-	forged := base64url.Encode(header) + "." + base64url.Encode(payload) + "." 
+	forged := base64url.Encode(header) + "." + base64url.Encode(payload) + "."
 
 	rsaPriv, _ := rsa.GenerateKey(rand.Reader, 2048)
 	rsaPub := &rsaPriv.PublicKey
@@ -181,11 +185,11 @@ func (s *SecurityTestSuite) Test_PanicWithMalformedCEK(c *C) {
 	// Verifier's symmetric key (e.g. expects "dir"+A128GCM or A128KW JWEs).
 	key := make([]byte, 16)
 	headers := []byte(`{"alg":"A128KW","enc":"A128GCM"}`)
-	token := base64url.Encode(headers) + "." + 
-	"." +  // empty CEK
-	base64url.Encode(make([]byte, 12)) + "." + 
-	base64url.Encode([]byte("x")) + "." + 
-	base64url.Encode(make([]byte, 16)) 
+	token := base64url.Encode(headers) + "." +
+		"." + // empty CEK
+		base64url.Encode(make([]byte, 12)) + "." +
+		base64url.Encode([]byte("x")) + "." +
+		base64url.Encode(make([]byte, 16))
 
 	out, hdr, err := jose.Decode(token, key)
 
@@ -199,7 +203,7 @@ func (s *SecurityTestSuite) Test_AesGcmKw_WrongIVSize(c *C) {
 	token, _ := jose.Encrypt(`{"hello":"world"}`, jose.A128GCMKW, jose.A128GCM, key)
 
 	// tamper original token by injecting malformed IV into header
-	parts, _ := compact.Parse(token) 
+	parts, _ := compact.Parse(token)
 
 	var header map[string]interface{}
 	json.Unmarshal(parts[0], &header)
@@ -346,7 +350,7 @@ func (s *SecurityTestSuite) Test_PanicOnEncHelper_NoEncHeader(c *C) {
 	token := "eyJhbGciOiJIUzI1NiIsImN0eSI6InRleHRcL3BsYWluIn0.eyJoZWxsbyI6ICJ3b3JsZCJ9.chIoYWrQMA8XL5nFz6oLDJyvgHk2KA4BrFGrKymjC8E"
 
 	// when
-	out, hdr, err := jose.Decode(token, jose.Enc(shaKey, jose.DIR, jose.A128GCM));
+	out, hdr, err := jose.Decode(token, jose.Enc(shaKey, jose.DIR, jose.A128GCM))
 
 	// then
 	c.Assert(out, Equals, "")
@@ -401,6 +405,125 @@ func (s *SecurityTestSuite) Test_Rsa15DecryptionOracle(c *C) {
 	// ensure we got same errors for all 3 cases
 	c.Assert(err_1.Error(), Equals, err_2.Error())
 	c.Assert(err_2.Error(), Equals, err_3.Error())
+}
+
+func (s *SecurityTestSuite) Test_AesCbc_WrongIVSize(c *C) {
+	// given
+	hdr := map[string]interface{}{"alg": jose.RSA_OAEP, "enc": jose.A128CBC_HS256}
+	hb, _ := json.Marshal(hdr)
+	aad := []byte(compact.Serialize(hb))
+	cek := make([]byte, 32)
+	iv := make([]byte, 1) // or 16; 1 byte is enough to trigger the panic
+	ct := []byte{0x41}    // one byte; not a full CBC block
+	al := arrays.UInt64ToBytes(uint64(len(aad) << 3))
+
+	mac := hmac.New(sha256.New, cek[:16])
+	mac.Write(arrays.Concat(aad, iv, ct, al))
+	tag := mac.Sum(nil)[:16]
+
+	priv := PrivKey()
+	encCek, _ := rsa.EncryptOAEP(sha1.New(), rand.Reader, &priv.PublicKey, cek, nil)
+
+	forged := compact.Serialize(hb, encCek, iv, ct, tag)
+
+	// when
+	out, hdr, err := jose.Decode(forged, priv)
+
+	// then
+	fmt.Printf("\nTest_AesCbc_WrongIVSize() err= %v\n", err)
+
+	c.Assert(out, Equals, "")
+	c.Assert(hdr, IsNil)
+	c.Assert(err, NotNil)
+}
+
+func (s *SecurityTestSuite) Test_AesCbc_WrongCipherTextSize(c *C) {
+	// given
+	hdr := map[string]interface{}{"alg": jose.RSA_OAEP, "enc": jose.A128CBC_HS256}
+	hb, _ := json.Marshal(hdr)
+	aad := []byte(compact.Serialize(hb))
+	cek := make([]byte, 32)
+	iv := make([]byte, 16) 
+	ct := []byte{0x41}    
+	al := arrays.UInt64ToBytes(uint64(len(aad) << 3))
+
+	mac := hmac.New(sha256.New, cek[:16])
+	mac.Write(arrays.Concat(aad, iv, ct, al))
+	tag := mac.Sum(nil)[:16]
+
+	priv := PrivKey()
+	encCek, _ := rsa.EncryptOAEP(sha1.New(), rand.Reader, &priv.PublicKey, cek, nil)
+
+	forged := compact.Serialize(hb, encCek, iv, ct, tag)
+
+	// when
+	out, hdr, err := jose.Decode(forged, priv)
+
+	// then
+	fmt.Printf("\nTest_AesCbc_WrongCipherTextSize() err= %v\n", err)
+	c.Assert(out, Equals, "")
+	c.Assert(hdr, IsNil)
+	c.Assert(err, NotNil)
+}
+
+func (s *SecurityTestSuite) Test_AesCbc_EmptyCipherTextSize(c *C) {
+	// given
+	hdr := map[string]interface{}{"alg": jose.RSA_OAEP, "enc": jose.A128CBC_HS256}
+	hb, _ := json.Marshal(hdr)
+	aad := []byte(compact.Serialize(hb))
+	cek := make([]byte, 32)
+	iv := make([]byte, 16) 
+	ct := make([]byte, 0) 
+	al := arrays.UInt64ToBytes(uint64(len(aad) << 3))
+
+	mac := hmac.New(sha256.New, cek[:16])
+	mac.Write(arrays.Concat(aad, iv, ct, al))
+	tag := mac.Sum(nil)[:16]
+
+	priv := PrivKey()
+	encCek, _ := rsa.EncryptOAEP(sha1.New(), rand.Reader, &priv.PublicKey, cek, nil)
+
+	forged := compact.Serialize(hb, encCek, iv, ct, tag)
+	
+	// when
+	out, hdr, err := jose.Decode(forged, priv)
+
+	// then
+	fmt.Printf("\nTest_AesCbc_EmptyCipherTextSize() err= %v\n", err)
+
+	c.Assert(out, Equals, "")
+	c.Assert(hdr, IsNil)
+	c.Assert(err, NotNil)
+}
+
+func (s *SecurityTestSuite) Test_AesCbc_WrongAuthTagSize(c *C) {
+	// given
+	hdr := map[string]interface{}{"alg": jose.RSA_OAEP, "enc": jose.A128CBC_HS256}
+	hb, _ := json.Marshal(hdr)
+	aad := []byte(compact.Serialize(hb))
+	cek := make([]byte, 32)
+	iv := make([]byte, 16) 
+	ct := make([]byte, 16)    
+	al := arrays.UInt64ToBytes(uint64(len(aad) << 3))
+
+	mac := hmac.New(sha256.New, cek[:16])
+	mac.Write(arrays.Concat(aad, iv, ct, al))
+	tag := mac.Sum(nil)[:10]
+
+	priv := PrivKey()
+	encCek, _ := rsa.EncryptOAEP(sha1.New(), rand.Reader, &priv.PublicKey, cek, nil)
+
+	forged := compact.Serialize(hb, encCek, iv, ct, tag)
+	
+	// when
+	out, hdr, err := jose.Decode(forged, priv)
+
+	// then
+	fmt.Printf("\nTest_AesCbc_WrongAuthTagSize() err= %v\n", err)
+
+	c.Assert(out, Equals, "")
+	c.Assert(hdr, IsNil)
+	c.Assert(err, NotNil)
 }
 
 func Ecc256Public() *ecdsa.PublicKey {
