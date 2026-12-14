@@ -74,9 +74,22 @@ func (alg *AesCbcHmac) Encrypt(aad, plainText, cek []byte) (iv, cipherText, auth
 func (alg *AesCbcHmac) Decrypt(aad, cek, iv, cipherText, authTag []byte) (plainText []byte, err error) {
 
 	cekSizeBits := len(cek) << 3
+	ivSizeBytes := len(iv)
 
 	if cekSizeBits != alg.keySizeBits {
 		return nil, errors.New(fmt.Sprintf("AesCbcHmac.Decrypt(): expected key of size %v bits, but was given %v bits.", alg.keySizeBits, cekSizeBits))
+	}
+
+	if ivSizeBytes != aes.BlockSize {
+		return nil, errors.New(fmt.Sprintf("AesCbcHmac.Decrypt(): expected IV of size %v bytes, but was given %v bytes.", aes.BlockSize, ivSizeBytes))
+	}
+
+	if len(cipherText) == 0 {
+		return nil, errors.New("AesCbcHmac.Decrypt(): empty ciphertext")
+	} 
+
+	if len(cipherText)%aes.BlockSize != 0 {
+		return nil, errors.New("AesCbcHmac.Decrypt(): ciphertext length don't match block size.")
 	}
 
 	hmacKey := cek[0 : len(cek)/2]
