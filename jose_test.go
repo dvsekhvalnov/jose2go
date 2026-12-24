@@ -2341,7 +2341,13 @@ func (s *TestSuite) TestEncrypt_Deflated(c *C) {
 	c.Assert(len(parts), Equals, 5)
 	c.Assert(parts[0], Equals, "eyJhbGciOiJSU0EtT0FFUCIsImVuYyI6IkEyNTZHQ00iLCJ6aXAiOiJERUYifQ")
 	c.Assert(len(parts[2]), Equals, 16)
-	c.Assert(len(parts[3]), Equals, 32)
+
+	// deflated size may vary from implementation to implementation
+	contentSize := len(parts[3])
+	if 32 != contentSize && 28 != contentSize {
+		c.Errorf("deflated size expected 32 bytes or 28 bytes on debian, but obtained: %v bytes", contentSize)	
+	}
+
 	c.Assert(len(parts[4]), Equals, 22)
 
 	//make sure we consistent with ourselfs
