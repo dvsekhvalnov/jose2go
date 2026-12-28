@@ -72,6 +72,7 @@ func NewPublicOnCurve(x, y []byte, curve elliptic.Curve) *ecdsa.PublicKey {
 }
 
 // NewPublic constructs ecdsa.PublicKey from given (X,Y)
+// Deprecated: it may incorrectly guess curve by len of X it rare cases, consider switching to explicit NewPublicOnCurve
 func NewPublic(x, y []byte) *ecdsa.PublicKey {
 	return &ecdsa.PublicKey{Curve: curve(len(x)),
 		X: new(big.Int).SetBytes(x),
@@ -79,6 +80,7 @@ func NewPublic(x, y []byte) *ecdsa.PublicKey {
 }
 
 // NewPrivate constructs ecdsa.PrivateKey from given (X,Y) and D
+// Deprecated: it may incorrectly guess curve by len of X it rare cases, consider switching to explicit NewPrivateOnCurve
 func NewPrivate(x, y, d []byte) *ecdsa.PrivateKey {
 	return &ecdsa.PrivateKey{D: new(big.Int).SetBytes(d),
 		PublicKey: ecdsa.PublicKey{Curve: curve(len(x)),
@@ -86,13 +88,21 @@ func NewPrivate(x, y, d []byte) *ecdsa.PrivateKey {
 			Y: new(big.Int).SetBytes(y)}}
 }
 
+// NewPrivate constructs ecdsa.PrivateKey from given (X,Y), D and curve
+func NewPrivateOnCurve(x, y, d []byte, curve elliptic.Curve) *ecdsa.PrivateKey {
+	return &ecdsa.PrivateKey{D: new(big.Int).SetBytes(d),
+		PublicKey: ecdsa.PublicKey{Curve: curve,
+			X: new(big.Int).SetBytes(x),
+			Y: new(big.Int).SetBytes(y)}}
+}
+
 func curve(size int) elliptic.Curve {
 	switch size {
-	case 31, 32:
+	case 30, 31, 32:
 		return elliptic.P256()
-	case 48:
+	case 46, 47, 48:
 		return elliptic.P384()
-	case 65, 66:
+	case 63, 64, 65, 66:
 		return elliptic.P521() //adjust for P-521 curve, which can be 65 or 66 bytes
 	default:
 		return nil //unsupported curve

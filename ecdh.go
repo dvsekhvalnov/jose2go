@@ -43,7 +43,7 @@ func (alg *Ecdh) WrapNewKey(cekSizeBits int, key interface{}, header map[string]
 			return nil, nil, err
 		}
 
-		ephemeral := ecc.NewPrivate(x.Bytes(), y.Bytes(), d)
+		ephemeral := ecc.NewPrivateOnCurve(x.Bytes(), y.Bytes(), d, pubKey.Curve)
 
 		xBytes := padding.Align(x.Bytes(), pubKey.Curve.Params().BitSize)
 		yBytes := padding.Align(y.Bytes(), pubKey.Curve.Params().BitSize)
