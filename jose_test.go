@@ -2024,8 +2024,50 @@ func (s *TestSuite) TestDecrypt_ECDH_ES_A256KW_A256GCM(c *C) {
 	//given
 	token := "eyJhbGciOiJFQ0RILUVTK0EyNTZLVyIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsia3R5IjoiRUMiLCJ4IjoiQUlMTkMzX2lEN0hhSWFhZEU5bGZPcHI5YzBCYzV6cEtraUtkcUNpeGVubHdydlhFVDF4Y0RqbFMtSWZxSUR6VWNoekhiVFgxN0Z4ZGM2X1dOZ2std3VlUyIsInkiOiJBQlFwLWRsalVrZHlOcHFOTkxlSlEyUEZGVmplUlV4SjRGOFZYNGpOMGw4U1Q3Y0NMY0tmVVpKQmJ5b2FNbzhuX3Q1dDc3a1hSOE1aRllOcFhadFBHQTRWIiwiY3J2IjoiUC01MjEifX0.HbaOJoNm7rKdFPeNNxk5NZGWqyleUBrpme7kBfkPSNgStHua5SGqgA.qvi8Wxs7EFXTvDAI.HnPWLNveG0ypTWGWb-V4ORyshMmoR7IhaWUDKkoV9HoD-V6z9WZqAx3uX45Se2fxO9aqSVWqQbrLkw9C9A4DGGiMv27tr29m_c4jUOF_TEGWuhAUAo3Lv-srLFGxQoA3yNWsCpI5VsUVxqc7Sx1dJcEHe8DQcsYTaroNTh0cUMQuqJX9waQm2H-qFjrkLk3d9bo8rhB3x8JTi_X5uNcB1mNH51pPDtRGO41t7EFII1KmAUgjL8c6bCw__Cc6hoteely2Pg.QRsOLaELO2d2MCjpFZKsCg"
 
+	//When
+	test, _, err := Decode(token, Ecc512Private())
+
+	//Then
+	c.Assert(err, IsNil)
+	c.Assert(test, Equals, `{"exp":1392553211,"sub":"alice","nbf":1392552611,"aud":["https:\/\/app-one.com","https:\/\/app-two.com"],"iss":"https:\/\/openid.net","jti":"586dd129-a29f-49c8-9de7-454af1155e27","iat":1392552611}`)
+}
+
+func (s *TestSuite) TestDecrypt_ECDH_ES_A256KW_A256GCM_APU_APV(c *C) {
+	//given
+	token := "eyJhbGciOiJFQ0RILUVTK0EyNTZLVyIsImVuYyI6IkEyNTZHQ00iLCJhcHUiOiJZV3hwWTJVIiwiYXB2IjoiWW05aSIsImVwayI6eyJrdHkiOiJFQyIsIngiOiJBQXdSeGJtb1RVNzlUbnlfSmdMY1U0am5STFlOU0phdU5fekJoRnBRT0xDeXg0dG1hWWNfSWFsbEJ0MXpyQlUzUEtIc1Z0bHAtejdldnI2LTJ6VGtSVzlXIiwieSI6IkFUSGVMamE0RHdUa000NThPcE9mX3Y5R0FsdlJLSGN5U08xcGp1cHJzb3ltRnBrdVhrYk9XVktUaE9QZ0VwYlZCbmxfcEs2SkVhZThXRHUzZXFsbHpNeGwiLCJjcnYiOiJQLTUyMSJ9fQ.E8rT6hLmRPIwLdMP41otY0XeS9yeJ1KvhHb0-u92tjoRbmnkXqqXIg.PSQcYqyCRV65v8SQ.ulkPFe-KfihW6PEaAmDh9uLCSy1t7JXFBq0K1bQ-lgO-GnTlYnrd-JLQgWxQdSsGPMtXuw__yX-0NjantVQoF85qop2Bn5ZLivau8WsW1UWR9scA4LfG4J4gCgPEI5rfYP4yumKZc0tYgVmOQHgeeNKxGOWTJBx-zKpEMezkgwQShnBS_WgBAbFbpBpfnLsSuAbcpMRnAt6R2y4os7q1IuAdidu3-tgTCkfCaxHGACrSJVzxxvKf9mjmd8z7v5lVzNHiTw.ie4-M7JqNeYkVDrbsdywiQ"
+
 	//when
 	test, _, err := Decode(token, Ecc512Private())
+
+	fmt.Printf("\nTestDecrypt_ECDH_ES_A256KW_A256GCM_APU_APV = %v\n", test)
+
+	//then
+	c.Assert(err, IsNil)
+	c.Assert(test, Equals, `{"exp":1392553211,"sub":"alice","nbf":1392552611,"aud":["https:\/\/app-one.com","https:\/\/app-two.com"],"iss":"https:\/\/openid.net","jti":"586dd129-a29f-49c8-9de7-454af1155e27","iat":1392552611}`)
+}
+
+func (s *TestSuite) TestDecrypt_ECDH_ES_A256KW_A256GCM_APU(c *C) {
+	//given
+	token := "eyJhbGciOiJFQ0RILUVTK0EyNTZLVyIsImVuYyI6IkEyNTZHQ00iLCJhcHUiOiJZV3hwWTJVIiwiZXBrIjp7Imt0eSI6IkVDIiwieCI6IkFNYUJudHVwUTlmRWRxNFZ5Y1BfMGVtMC1PTW43YUpIQkpzNDI4c2pBeFJZWndqUENwX1pDZDRGajhMY3ZWbTQtN3JzM0hKUm5VbUx3RDlnbkRJV192M3QiLCJ5IjoiQWZ2ai1pYjlqSmdnaFI5RjlJdTlwZmFHQUwyNm1IdTBTaTBkSWV1R05pS056SXVjSHZ3TWVnYVhRN29hNzRTQ3htMWZaZnhIMl8xU2stcFdkVnc3UmFLRCIsImNydiI6IlAtNTIxIn19.KRA-CKBAp4AjnatLhsSRUyY3bWk9PT5cCT3flLvy8F1D3SU9FGpSFg.CsnkBym5Ju9liMI0.EAm-kybHl4I6-gkI0Rx9HnYrU_oHuUf4zTtIH7sJ8F9Xi79YIBHGF0aLd-hCNaTqC4-d7yOWuDWglSRyhIkihrQ6NRKBN80VbsPfKU3xBPrbRBdEF7gdl0ljWLd-kQdJ9y2DfChH1MhbLOJac9wlfZ09iRQxdWdtOEqGM40rq5S8eHPVuPuxhEbDN4Zpn3pfseUyWK14lA-xWk7ykLY3YAgFyQ1BPZWM5_jD6QHPWjRl2u738Tg4M1HKvu8Gv4blajEnUg.wTFnHt7xHRbom7VoiYmHRw"
+
+	//when
+	test, _, err := Decode(token, Ecc512Private())
+
+	fmt.Printf("\nTestDecrypt_ECDH_ES_A256KW_A256GCM_APU = %v\n", test)
+
+	//then
+	c.Assert(err, IsNil)
+	c.Assert(test, Equals, `{"exp":1392553211,"sub":"alice","nbf":1392552611,"aud":["https:\/\/app-one.com","https:\/\/app-two.com"],"iss":"https:\/\/openid.net","jti":"586dd129-a29f-49c8-9de7-454af1155e27","iat":1392552611}`)
+}
+
+func (s *TestSuite) TestDecrypt_ECDH_ES_A256KW_A256GCM_APV(c *C) {
+	//given
+	token := "eyJhbGciOiJFQ0RILUVTK0EyNTZLVyIsImVuYyI6IkEyNTZHQ00iLCJhcHYiOiJZbTlpIiwiZXBrIjp7Imt0eSI6IkVDIiwieCI6IkFIOGs4YjRvUFExalRPcUgwcHZScE1iZ3dIN2I2LXptd05hcUNxdmgycWYxUWk2OGx0cEJnQXVzTXBTWDZ6RmcxanZHcGViVXZpeUI1UTJjeVlnSEVyUGYiLCJ5IjoiQU5sbVBLZHhSc3I2Mjg5QjJ3ajhqbzBBZzBFN3hnWmdYejg3X2MtdW5iUHh0Rjd3NDVOQkhfb1FLR1RLTk0zS25MVFdlci1CMUpMRWFGUk9yQlVXR0ZJOCIsImNydiI6IlAtNTIxIn19.babGKXLGH7WxZW3O8e-CaRbst7avrIj6dzTgHB5PevV9bSG4IghT2w.AMCEi8hcUt8aesOU.EcNWp-HkyT8G6_0X_buO80Epv-qXRyWZfmMW7ix5HpweYlsJGn8fgUhVQIimArpdm0Ytwaoh3Ci7jo0GvRQgzHQ5PsEzq_6KRYytx4bk5nLalro-Rm-Xe5-PzW8tgRnqpw9Qoc9SBorvBGJnhVuOjbtdvcpit0AJt0JGg0AtpgwBoftp8X6ZjJbOcfM504RvDYfDRR2cwILq_joYYRtTrbzmvnbcaW_fUWDNCg7Mx91sBcQf0bu3XyQ1ni46nqV3HlXyNA.A0Gjr97QWqiI8OfZ1evVmA"
+
+	//when
+	test, _, err := Decode(token, Ecc512Private())
+
+	fmt.Printf("\nTestDecrypt_ECDH_ES_A256KW_A256GCM_APV = %v\n", test)
 
 	//then
 	c.Assert(err, IsNil)

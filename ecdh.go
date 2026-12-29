@@ -136,13 +136,13 @@ func (alg *Ecdh) deriveKey(pubKey *ecdsa.PublicKey, privKey *ecdsa.PrivateKey, k
 
 	enc = []byte(header[alg.idHeader()].(string))
 
-	if a, ok := header["apv"].(string); !ok {
+	if a, ok := header["apv"].(string); ok {
 		if apv, err = base64url.Decode(a); err != nil {
 			apv = nil
 		}
 	}
 
-	if a, ok := header["apu"].(string); !ok {
+	if a, ok := header["apu"].(string); ok {
 		if apu, err = base64url.Decode(a); err != nil {
 			apu = nil
 		}
