@@ -364,14 +364,15 @@ func main() {
 ```
 
 To provide additional agreement context binding information parameters `PartyUInfo` and `PartyVInfo` add corresponding [extra headers](https://github.com/dvsekhvalnov/jose2go#adding-extra-headers).
-Please note, library is not responsible for headers base64 encoding, do encoding as necessary before token encoding: 
+
+Please note, library is not responsible for headers base64 encoding, encode headers as necessary before token generation: 
 
 ```Go
 package main
 
 import (
     "fmt"
-	b64 "encoding/base64"
+    b64 "encoding/base64"
     "github.com/dvsekhvalnov/jose2go/keys/ecc"
     "github.com/dvsekhvalnov/jose2go"
 )
@@ -386,7 +387,7 @@ func main() {
     token,err := jose.Encrypt(
         payload, jose.ECDH_ES, jose.A128CBC_HS256, publicKey
         jose.Header("apu", b64.StdEncoding.EncodeToString([]byte("order-svc"))),
-		jose.Header("apv", b64.StdEncoding.EncodeToString([]byte("warehouse-svc"))),
+        jose.Header("apv", b64.StdEncoding.EncodeToString([]byte("warehouse-svc"))),
 
     )
 }
