@@ -12,9 +12,13 @@ Extensively unit tested and cross tested (100+ tests) for compatibility with [jo
 
 
 ## Status
-Used in production. GA ready. Current version is 1.16.
+Used in production. GA ready. Current version is 1.18.
 
 ## Important
+v1.18 Bugfix release [ECDH-ES APV/APU agreement parameters](https://github.com/dvsekhvalnov/jose2go/issues/52)
+
+v1.17 Bugfix release 
+
 v1.16 [AesCbcHmac.Decrypt not validating IV length](https://github.com/dvsekhvalnov/jose2go/security/advisories/GHSA-5w9c-c5p5-hx3x)
 
 v1.15 [RSA1_5 key unwrap distinguishes padding failures from later decrypt errors (Bleichenbacher oracle)](https://github.com/dvsekhvalnov/jose2go/security/advisories/GHSA-mr3c-4mxx-v4c8)
