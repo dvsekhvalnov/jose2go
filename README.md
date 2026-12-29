@@ -363,6 +363,35 @@ func main() {
 }
 ```
 
+To provide additional agreement context binding information parameters `PartyUInfo` and `PartyVInfo` add corresponding [extra headers](https://github.com/dvsekhvalnov/jose2go#adding-extra-headers).
+Please note, library is not responsible for headers base64 encoding, do encoding as necessary before token encoding: 
+
+```Go
+package main
+
+import (
+    "fmt"
+    "github.com/dvsekhvalnov/jose2go/keys/ecc"
+    "github.com/dvsekhvalnov/jose2go"
+)
+
+func main() {
+
+    payload := `{"hello":"world"}`
+
+    publicKey:=ecc.NewPublic([]byte{4, 114, 29, 223, 58, 3, 191, 170, 67, 128, 229, 33, 242, 178, 157, 150, 133, 25, 209, 139, 166, 69, 55, 26, 84, 48, 169, 165, 67, 232, 98, 9},
+                             []byte{131, 116, 8, 14, 22, 150, 18, 75, 24, 181, 159, 78, 90, 51, 71, 159, 214, 186, 250, 47, 207, 246, 142, 127, 54, 183, 72, 72, 253, 21, 88, 53})
+
+    token,err := jose.Encrypt(
+        payload, jose.ECDH_ES, jose.A128CBC_HS256, publicKey
+        jose.Header("apu", "order-svc"),
+        jose.Header("apv", "warehouse-svc"))
+    )
+}
+```
+
+
+
 #### PBES2 using HMAC SHA with AES Key Wrap key management family of algorithms
 PBES2-HS256+A128KW, PBES2-HS384+A192KW, PBES2-HS512+A256KW key management requires `string` passphrase from which actual key will be derived
 
