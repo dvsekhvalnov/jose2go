@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	b64 "encoding/base64"
 	"github.com/dvsekhvalnov/jose2go/base64url"
 	"github.com/dvsekhvalnov/jose2go/keys/ecc"
 	Rsa "github.com/dvsekhvalnov/jose2go/keys/rsa"
@@ -2142,6 +2143,91 @@ func (s *TestSuite) TestEncrypt_ECDH_ES_A256KW_A256GCM(c *C) {
 
 	c.Assert(len(parts), Equals, 5)
 	c.Assert(len(parts[0]), Equals, 351)
+	c.Assert(len(parts[1]), Equals, 54)
+	c.Assert(len(parts[2]), Equals, 16)
+	c.Assert(len(parts[3]), Equals, 24)
+	c.Assert(len(parts[4]), Equals, 22)
+
+	//make sure we consistent with ourselfs
+	t, _, _ := Decode(test, Ecc512Private())
+	c.Assert(t, Equals, payload)
+}
+
+func (s *TestSuite) TestEncrypt_ECDH_ES_A256KW_A256GCM_APU_APV(c *C) {
+	//given
+	payload := `{"hello": "world"}`
+
+	//when
+	test, err := Encrypt(payload, ECDH_ES_A256KW, A256GCM, Ecc512Public(),
+		Header("apu", b64.StdEncoding.EncodeToString([]byte("alice"))),
+		Header("apv", b64.StdEncoding.EncodeToString([]byte("bob"))),
+	)
+
+	fmt.Printf("\nECDH-ES+A256KW A265GCM (apu+apv) = %v\n", test)
+
+	//then
+	c.Assert(err, IsNil)
+
+	parts := strings.Split(test, ".")
+
+	c.Assert(len(parts), Equals, 5)
+	c.Assert(len(parts[0]), Equals, 391)
+	c.Assert(len(parts[1]), Equals, 54)
+	c.Assert(len(parts[2]), Equals, 16)
+	c.Assert(len(parts[3]), Equals, 24)
+	c.Assert(len(parts[4]), Equals, 22)
+
+	//make sure we consistent with ourselfs
+	t, _, _ := Decode(test, Ecc512Private())
+	c.Assert(t, Equals, payload)
+}
+
+func (s *TestSuite) TestEncrypt_ECDH_ES_A256KW_A256GCM_APV(c *C) {
+	//given
+	payload := `{"hello": "world"}`
+
+	//when
+	test, err := Encrypt(payload, ECDH_ES_A256KW, A256GCM, Ecc512Public(),
+		Header("apv", b64.StdEncoding.EncodeToString([]byte("bob"))),
+	)
+
+	fmt.Printf("\nECDH-ES+A256KW A265GCM (apv) = %v\n", test)
+
+	//then
+	c.Assert(err, IsNil)
+
+	parts := strings.Split(test, ".")
+
+	c.Assert(len(parts), Equals, 5)
+	c.Assert(len(parts[0]), Equals, 368)
+	c.Assert(len(parts[1]), Equals, 54)
+	c.Assert(len(parts[2]), Equals, 16)
+	c.Assert(len(parts[3]), Equals, 24)
+	c.Assert(len(parts[4]), Equals, 22)
+
+	//make sure we consistent with ourselfs
+	t, _, _ := Decode(test, Ecc512Private())
+	c.Assert(t, Equals, payload)
+}
+
+func (s *TestSuite) TestEncrypt_ECDH_ES_A256KW_A256GCM_APU(c *C) {
+	//given
+	payload := `{"hello": "world"}`
+
+	//when
+	test, err := Encrypt(payload, ECDH_ES_A256KW, A256GCM, Ecc512Public(),
+		Header("apu", b64.StdEncoding.EncodeToString([]byte("alice"))),
+	)
+
+	fmt.Printf("\nECDH-ES+A256KW A265GCM (apu) = %v\n", test)
+
+	//then
+	c.Assert(err, IsNil)
+
+	parts := strings.Split(test, ".")
+
+	c.Assert(len(parts), Equals, 5)
+	c.Assert(len(parts[0]), Equals, 374)
 	c.Assert(len(parts[1]), Equals, 54)
 	c.Assert(len(parts[2]), Equals, 16)
 	c.Assert(len(parts[3]), Equals, 24)
