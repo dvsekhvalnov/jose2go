@@ -371,6 +371,7 @@ package main
 
 import (
     "fmt"
+	b64 "encoding/base64"
     "github.com/dvsekhvalnov/jose2go/keys/ecc"
     "github.com/dvsekhvalnov/jose2go"
 )
@@ -384,13 +385,12 @@ func main() {
 
     token,err := jose.Encrypt(
         payload, jose.ECDH_ES, jose.A128CBC_HS256, publicKey
-        jose.Header("apu", "order-svc"),
-        jose.Header("apv", "warehouse-svc"))
+        jose.Header("apu", b64.StdEncoding.EncodeToString([]byte("order-svc"))),
+		jose.Header("apv", b64.StdEncoding.EncodeToString([]byte("warehouse-svc"))),
+
     )
 }
 ```
-
-
 
 #### PBES2 using HMAC SHA with AES Key Wrap key management family of algorithms
 PBES2-HS256+A128KW, PBES2-HS384+A192KW, PBES2-HS512+A256KW key management requires `string` passphrase from which actual key will be derived
